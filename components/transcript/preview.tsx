@@ -110,6 +110,7 @@ export function TranscriptPreview({ transcript }: TranscriptPreviewProps) {
                         position: "relative",
                         overflow: "hidden",
                         paddingBottom: "50px",
+                        backgroundColor: "#fff",
                     }}
                 >
                     <table

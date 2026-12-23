@@ -40,8 +40,7 @@ const courseSchema = z.object({
   creditHours: z.coerce
     .number({ invalid_type_error: "Credit hours must be a number" })
     .int("Credit hours must be a whole number")
-    .min(1, "Minimum credit hours is 1")
-    .max(6, "Maximum credit hours is 6"),
+    .positive("Credit hours must be a positive number"),
   isScoring: z
     .string()
     .optional()
@@ -85,7 +84,7 @@ export async function createCourseAction(
     try {
       [record] = await db
         .insert(courses)
-        .values({ ...parsed.data, sourceCourseId: 0 })
+        .values(parsed.data)
         .returning();
     } catch (err) {
       const e = parseDbError(err);
