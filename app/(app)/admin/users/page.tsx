@@ -5,8 +5,8 @@
 
 import { requirePermission } from "@/lib/auth/rbac";
 import { db } from "@/db";
-import { admins } from "@/db/schema";
-import { desc } from "drizzle-orm";
+import { adminCampuses, admins, campuses } from "@/db/schema";
+import { desc, eq, inArray } from "drizzle-orm";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Users — TMS Admin" };
@@ -19,10 +19,29 @@ export default async function AdminUsersPage() {
       id: admins.id,
       email: admins.email,
       role: admins.role,
+      isActive: admins.isActive,
       createdAt: admins.createdAt,
     })
     .from(admins)
     .orderBy(desc(admins.createdAt));
+
+  const campusAssignments = allAdmins.length
+    ? await db
+        .select({
+          adminId: adminCampuses.adminId,
+          name: campuses.name,
+        })
+        .from(adminCampuses)
+        .innerJoin(campuses, eq(adminCampuses.campusId, campuses.id))
+        .where(inArray(adminCampuses.adminId, allAdmins.map(({ id }) => id)))
+        .orderBy(campuses.name)
+    : [];
+  const campusesByAdmin = new Map<string, string[]>();
+  for (const assignment of campusAssignments) {
+    const assigned = campusesByAdmin.get(assignment.adminId) ?? [];
+    assigned.push(assignment.name);
+    campusesByAdmin.set(assignment.adminId, assigned);
+  }
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
@@ -43,7 +62,7 @@ export default async function AdminUsersPage() {
         <table className="min-w-full divide-y divide-gray-100 text-sm">
           <thead className="bg-slate-50 dark:bg-slate-800/80">
             <tr>
-              {["Email", "Role", "Created", ""].map((h) => (
+              {["Email", "Role", "Campuses", "Status", "Created", ""].map((h) => (
                 <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                   {h}
                 </th>
@@ -63,6 +82,14 @@ export default async function AdminUsersPage() {
                   </td>
                   <td className="px-4 py-3">
                     <RoleBadge role={admin.role} />
+                  </td>
+                  <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
+                    {admin.role === "SUPER_ADMIN"
+                      ? "All campuses"
+                      : campusesByAdmin.get(admin.id)?.join(", ") || "None assigned"}
+                  </td>
+                  <td className="px-4 py-3">
+                    <StatusBadge isActive={admin.isActive} />
                   </td>
                   <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
                     {admin.createdAt.toLocaleDateString("en-GB", {
@@ -113,6 +140,18 @@ function RoleBadge({ role }: { role: "SUPER_ADMIN" | "ADMIN" | "VIEWER" }) {
   return (
     <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${styles[role]}`}>
       {role.replace("_", " ")}
+    </span>
+  );
+}
+
+function StatusBadge({ isActive }: { isActive: boolean }) {
+  const styles = isActive
+    ? "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:ring-emerald-900"
+    : "bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700";
+
+  return (
+    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${styles}`}>
+      {isActive ? "Active" : "Disabled"}
     </span>
   );
 }

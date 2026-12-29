@@ -259,7 +259,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       await db.insert(courses).values(
         batch.map((r) => ({
           code: r.code.toUpperCase(),
-          sourceCourseId: r.sourceCourseId ?? 0,
+          sourceCourseId: r.sourceCourseId ?? null,
           title: r.title,
           category: r.category,
           creditHours: r.creditHours,
@@ -273,7 +273,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         try {
           await db.insert(courses).values({
             code: row.code.toUpperCase(),
-            sourceCourseId: row.sourceCourseId ?? 0,
+            sourceCourseId: row.sourceCourseId ?? null,
             title: row.title,
             category: row.category,
             creditHours: row.creditHours,

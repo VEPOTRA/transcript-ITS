@@ -14,7 +14,7 @@ import { redirect } from "next/navigation";
 import { LoginForm } from "./_components/login-form";
 
 export const metadata: Metadata = {
-  title: "UEW TMS",
+  title: { absolute: "UEW TMS" },
   robots: { index: false, follow: false },
 };
 

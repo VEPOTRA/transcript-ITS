@@ -3,8 +3,15 @@ import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next"
 
 export const metadata: Metadata = {
-  title: "Transcript Management System",
+  title: {
+    default: "UEW TMS",
+    template: "UEW TMS | %s",
+  },
   description: "Academic transcript management for UEW Students",
+  icons: {
+    icon: "/uew-logo.png",
+    apple: "/uew-logo.png",
+  },
 };
 
 /**
