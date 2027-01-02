@@ -143,3 +143,8 @@ seed.ts
 pre-school.ts
 migrations
 admin-seed.ts
+
+!db/migrations/
+!db/migrations/*.sql
+!db/migrations/meta/
+!db/migrations/meta/*

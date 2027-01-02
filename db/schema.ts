@@ -82,6 +82,24 @@ export const transcriptStatusEnum = pgEnum("transcript_status", [
   "COMPLETED",
   "FAILED",
 ]);
+export const studentOtpPurposeEnum = pgEnum("student_otp_purpose", [
+  "ACTIVATION",
+  "PASSWORD_RESET",
+  "PHONE_CHANGE",
+]);
+export const studentIssueStatusEnum = pgEnum("student_issue_status", [
+  "OPEN",
+  "IN_PROGRESS",
+  "RESOLVED",
+]);
+export const studentMessageSenderEnum = pgEnum("student_message_sender", [
+  "STUDENT",
+  "STAFF",
+]);
+export const studentTranscriptRequestStatusEnum = pgEnum(
+  "student_transcript_request_status",
+  ["PENDING", "UNDER_REVIEW", "APPROVED", "PROCESSING", "COMPLETED", "REJECTED"],
+);
 export const uploadJobStatusEnum = pgEnum("upload_job_status", [
   "PENDING",
   "PROCESSING",
@@ -366,9 +384,74 @@ export const students = pgTable(
     status: studentStatusEnum("status").default("ACTIVE").notNull(),
     email: varchar("email", { length: 255 }),
     phoneNumber: varchar("phone_number", { length: 50 }),
+    phoneVerified: boolean("phone_verified").default(false).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (t) => [uniqueIndex("students_regno_unique").on(t.regno)],
+);
+
+export const studentAccounts = pgTable(
+  "student_accounts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    studentId: uuid("student_id")
+      .references(() => students.id, { onDelete: "cascade" })
+      .notNull(),
+    passwordHash: text("password_hash").notNull(),
+    isActive: boolean("is_active").default(true).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("student_accounts_student_unique").on(t.studentId),
+    index("student_accounts_active_idx").on(t.isActive),
+  ],
+);
+
+export const studentActivationCodes = pgTable(
+  "student_activation_codes",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    studentId: uuid("student_id")
+      .references(() => students.id, { onDelete: "cascade" })
+      .notNull(),
+    codeHash: varchar("code_hash", { length: 64 }).notNull(),
+    createdBy: uuid("created_by")
+      .references(() => admins.id)
+      .notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
+    usedAt: timestamp("used_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("student_activation_codes_hash_unique").on(t.codeHash),
+    index("student_activation_codes_student_idx").on(t.studentId),
+  ],
+);
+
+export const studentOtps = pgTable(
+  "student_otps",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    studentId: uuid("student_id")
+      .references(() => students.id, { onDelete: "cascade" })
+      .notNull(),
+    activationCodeId: uuid("activation_code_id").references(
+      () => studentActivationCodes.id,
+      { onDelete: "cascade" },
+    ),
+    purpose: studentOtpPurposeEnum("purpose").notNull(),
+    phoneNumber: varchar("phone_number", { length: 30 }).notNull(),
+    codeHash: varchar("code_hash", { length: 64 }).notNull(),
+    attempts: integer("attempts").default(0).notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
+    consumedAt: timestamp("consumed_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [
+    index("student_otps_student_purpose_idx").on(t.studentId, t.purpose),
+    index("student_otps_expiry_idx").on(t.expiresAt),
+  ],
 );
 
 export const courses = pgTable(
@@ -406,6 +489,7 @@ export const semesters = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     year: integer("year").notNull(),
     semester: semesterEnum("semester").notNull(),
+    resultsPublished: boolean("results_published").default(false).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (t) => [uniqueIndex("unique_year_semester").on(t.year, t.semester)],
@@ -499,6 +583,63 @@ export const transcripts = pgTable(
     uniqueIndex("transcript_number_unique").on(t.transcriptNumber),
     index("transcripts_student_idx").on(t.studentId),
     index("transcripts_created_at_idx").on(t.createdAt),
+  ],
+);
+
+export const studentIssues = pgTable(
+  "student_issues",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    studentId: uuid("student_id")
+      .references(() => students.id, { onDelete: "cascade" })
+      .notNull(),
+    subject: varchar("subject", { length: 160 }).notNull(),
+    status: studentIssueStatusEnum("status").default("OPEN").notNull(),
+    resolvedAt: timestamp("resolved_at"),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [
+    index("student_issues_student_created_idx").on(t.studentId, t.createdAt),
+    index("student_issues_status_idx").on(t.status),
+  ],
+);
+
+export const studentIssueMessages = pgTable(
+  "student_issue_messages",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    issueId: uuid("issue_id")
+      .references(() => studentIssues.id, { onDelete: "cascade" })
+      .notNull(),
+    senderType: studentMessageSenderEnum("sender_type").notNull(),
+    senderId: uuid("sender_id").notNull(),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("student_issue_messages_issue_created_idx").on(t.issueId, t.createdAt)],
+);
+
+export const studentTranscriptRequests = pgTable(
+  "student_transcript_requests",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    studentId: uuid("student_id")
+      .references(() => students.id, { onDelete: "cascade" })
+      .notNull(),
+    requestNote: text("request_note"),
+    status: studentTranscriptRequestStatusEnum("status")
+      .default("PENDING")
+      .notNull(),
+    staffMessage: text("staff_message"),
+    reviewedBy: uuid("reviewed_by").references(() => admins.id),
+    reviewedAt: timestamp("reviewed_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => [
+    index("student_transcript_requests_student_idx").on(t.studentId, t.createdAt),
+    index("student_transcript_requests_status_idx").on(t.status),
   ],
 );
 

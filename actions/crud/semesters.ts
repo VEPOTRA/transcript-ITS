@@ -221,6 +221,44 @@ export async function updateSemesterAction(
   }, "[updateSemesterAction]");
 }
 
+export async function setSemesterResultsPublishedAction(
+  semesterId: string,
+  published: boolean,
+): Promise<ActionState> {
+  const session = await assertPermission("manage_courses");
+  if (!z.string().uuid().safeParse(semesterId).success) {
+    return { status: "error", error: "Invalid semester ID." };
+  }
+
+  const [existing] = await db
+    .select({ resultsPublished: semesters.resultsPublished })
+    .from(semesters)
+    .where(eq(semesters.id, semesterId))
+    .limit(1);
+  if (!existing) return { status: "error", error: "Semester not found." };
+  if (existing.resultsPublished === published) return { status: "success" };
+
+  const [updated] = await db
+    .update(semesters)
+    .set({ resultsPublished: published })
+    .where(eq(semesters.id, semesterId))
+    .returning();
+
+  const meta = extractRequestMeta(await headers());
+  await logAuditEvent({
+    adminId: session.adminId,
+    action: published ? "PUBLISH_STUDENT_RESULTS" : "UNPUBLISH_STUDENT_RESULTS",
+    entity: "semesters",
+    entityId: semesterId,
+    before: existing as Record<string, unknown>,
+    after: updated as Record<string, unknown>,
+    ...meta,
+  });
+  revalidatePath("/semesters");
+  revalidatePath("/students");
+  return { status: "success" };
+}
+
 // ─── DELETE ───────────────────────────────────────────────────────────────────
 
 export async function deleteSemesterAction(id: string): Promise<ActionState> {

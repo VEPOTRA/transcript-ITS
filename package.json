@@ -7,6 +7,9 @@
   },
   "scripts": {
     "dev": "next dev",
+    "mobile:start": "pnpm --filter @transcript-its/mobile start",
+    "mobile:android": "pnpm --filter @transcript-its/mobile android",
+    "mobile:ios": "pnpm --filter @transcript-its/mobile ios",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",

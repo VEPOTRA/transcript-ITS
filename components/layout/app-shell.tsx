@@ -30,6 +30,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/dashboard", label: "Overview", icon: <DashIcon />, exact: true },
       { href: "/transcripts", label: "Transcripts", icon: <TranscriptIcon />, permission: "view_transcripts" },
       { href: "/students", label: "Students", icon: <StudentsIcon />, permission: "search_students" },
+      { href: "/student-support", label: "Student support", icon: <StudentsIcon />, permission: "manage_students" },
     ],
   },
   {

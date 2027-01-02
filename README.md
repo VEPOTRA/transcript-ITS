@@ -57,6 +57,15 @@ See `.env.example` for all options with comments.
 | Validation | Zod                              | Runtime schema validation for all form inputs and CSV rows |
 | Styling    | Tailwind CSS v3                  | Dark mode via `class` strategy                             |
 
+### Student mobile app
+
+The student app is an Expo React Native TypeScript workspace at
+[`apps/mobile`](./apps/mobile/README.md). It uses the existing Next.js service
+through `/api/mobile/*`, with isolated student JWTs and secure on-device token
+storage. Student results, support issues, and staff-reviewed transcript
+requests use the existing PostgreSQL/Drizzle database. See the mobile README
+for local setup, first-account activation, and OTP gateway configuration.
+
 ---
 
 ## Architecture

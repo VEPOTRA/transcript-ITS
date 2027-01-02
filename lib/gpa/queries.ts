@@ -123,7 +123,11 @@ export async function querySemesterAggregate(
     )
     .innerJoin(semesters, eq(grades.semesterId, semesters.id))
     .where(
-      and(eq(grades.studentId, studentId), eq(grades.semesterId, semesterId)),
+      and(
+        eq(grades.studentId, studentId),
+        eq(grades.semesterId, semesterId),
+        eq(grades.isSuperseded, false),
+      ),
     )
     .groupBy(grades.semesterId, semesters.year, semesters.semester);
 
@@ -165,6 +169,7 @@ export async function querySemesterAggregate(
  */
 export async function queryCGPAAggregatesBySemester(
   studentId: string,
+  publishedOnly = false,
 ): Promise<SemesterAggregateRow[]> {
   const rows = await db
     .select({
@@ -185,7 +190,13 @@ export async function queryCGPAAggregatesBySemester(
       ),
     )
     .innerJoin(semesters, eq(grades.semesterId, semesters.id))
-    .where(eq(grades.studentId, studentId))
+    .where(
+      and(
+        eq(grades.studentId, studentId),
+        eq(grades.isSuperseded, false),
+        ...(publishedOnly ? [eq(semesters.resultsPublished, true)] : []),
+      ),
+    )
     .groupBy(grades.semesterId, semesters.year, semesters.semester)
     .orderBy(
       semesters.year,

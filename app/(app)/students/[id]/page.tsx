@@ -20,6 +20,7 @@ import { calculateCGPA } from "@/lib/gpa";
 import { formatGPA, formatSemesterLabel } from "@/lib/gpa";
 import type { Metadata } from "next";
 import { StudentStatusForm } from "./_components/student-status-form";
+import { StudentActivationCode } from "./_components/student-activation-code";
 
 export const metadata: Metadata = { title: "Student profile — TMS" };
 
@@ -152,6 +153,8 @@ export default async function StudentDetailPage({ params }: PageProps) {
           </a>
         )}
       </div>
+
+      {canEditBio && <StudentActivationCode studentId={id} />}
 
       {/* Semester breakdown */}
       <section>

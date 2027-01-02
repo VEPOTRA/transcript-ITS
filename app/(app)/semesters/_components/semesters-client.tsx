@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  createSemesterAction, deleteSemesterAction, type Semester,
+  createSemesterAction, deleteSemesterAction, setSemesterResultsPublishedAction, type Semester,
 } from "@/actions/crud/semesters";
 import {
   PageHeader, Button, Badge, EmptyState,
@@ -82,6 +82,7 @@ export function SemestersClient({ initial }: { initial: Semester[] }) {
                 <Th>Semester</Th>
                 <Th>Label</Th>
                 <Th>Created</Th>
+                <Th>Student access</Th>
                 <Th className="text-right">Actions</Th>
               </tr>
             </Thead>
@@ -104,7 +105,38 @@ export function SemestersClient({ initial }: { initial: Semester[] }) {
                       day: "numeric", month: "short", year: "numeric",
                     })}
                   </Td>
+                  <Td>
+                    <Badge variant={s.resultsPublished ? "green" : "gray"}>
+                      {s.resultsPublished ? "Published" : "Hidden"}
+                    </Badge>
+                  </Td>
                   <Td className="text-right">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={async () => {
+                        const result = await setSemesterResultsPublishedAction(
+                          s.id,
+                          !s.resultsPublished,
+                        );
+                        if (result.status === "success") {
+                          setSemesters((previous) =>
+                            previous.map((item) =>
+                              item.id === s.id
+                                ? { ...item, resultsPublished: !item.resultsPublished }
+                                : item,
+                            ),
+                          );
+                          toast.success(
+                            s.resultsPublished ? "Results hidden from students" : "Results published to students",
+                          );
+                        } else if (result.status === "error") {
+                          toast.error(result.error);
+                        }
+                      }}
+                    >
+                      {s.resultsPublished ? "Unpublish" : "Publish"}
+                    </Button>
                     <Button
                       size="sm" variant="ghost"
                       onClick={() => setDeleting(s)}
